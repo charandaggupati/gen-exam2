@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Flappy Bird Pro+</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Flappy Bird Pro+ Responsive</title>
 
 <style>
 * {
@@ -12,7 +13,6 @@
   font-family: Arial, sans-serif;
 }
 
-/* 🌌 BACKGROUND LAYERS */
 body {
   height: 100vh;
   overflow: hidden;
@@ -21,22 +21,7 @@ body {
   background: linear-gradient(#4facfe, #00f2fe);
 }
 
-/* floating clouds */
-body::before {
-  content: "";
-  position: absolute;
-  width: 200%;
-  height: 200%;
-  opacity: 0.15;
-  animation: moveClouds 60s linear infinite;
-}
-
-@keyframes moveClouds {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-/* 🧭 HEADER */
+/* header */
 header {
   height: 60px;
   background: rgba(0,0,0,0.3);
@@ -46,47 +31,38 @@ header {
   padding: 0 20px;
   color: white;
   font-weight: bold;
-  z-index: 2;
   backdrop-filter: blur(10px);
 }
 
-header .title {
-  font-size: 20px;
-}
-
-header .score {
-  font-size: 18px;
-}
-
-/* 🎮 GAME AREA */
 .game-area {
   flex: 1;
   display: flex;
   justify-content: center;
   align-items: center;
   position: relative;
-  z-index: 2;
 }
 
-/* canvas styling */
+/* canvas responsive container */
 canvas {
+  width: 100%;
+  height: 100%;
+  max-width: 450px;
+  max-height: 700px;
   border-radius: 14px;
   box-shadow: 0 25px 60px rgba(0,0,0,0.4);
   background: rgba(255,255,255,0.1);
 }
 
-/* 🪟 MENU */
+/* overlay menu */
 .overlay {
   position: absolute;
   color: white;
   text-align: center;
-  user-select: none;
 }
 
 .title-big {
   font-size: 42px;
   font-weight: bold;
-  text-shadow: 0 10px 30px rgba(0,0,0,0.5);
 }
 
 .btn {
@@ -97,15 +73,8 @@ canvas {
   border-radius: 10px;
   cursor: pointer;
   background: white;
-  color: #333;
-  transition: 0.2s;
 }
 
-.btn:hover {
-  transform: scale(1.1);
-}
-
-/* 🧱 FOOTER */
 footer {
   height: 40px;
   background: rgba(0,0,0,0.3);
@@ -114,8 +83,6 @@ footer {
   justify-content: center;
   align-items: center;
   font-size: 14px;
-  backdrop-filter: blur(10px);
-  z-index: 2;
 }
 </style>
 </head>
@@ -123,12 +90,12 @@ footer {
 <body>
 
 <header>
-  <div class="title">🐦 Flappy Bird Pro+</div>
-  <div class="score">Score: <span id="scoreUI">0</span></div>
+  <div>🐦 Flappy Bird Pro+</div>
+  <div>Score: <span id="scoreUI">0</span></div>
 </header>
 
 <div class="game-area">
-  <canvas id="game" width="400" height="600"></canvas>
+  <canvas id="game"></canvas>
 
   <div id="menu" class="overlay">
     <div class="title-big">Flappy Bird Pro+</div>
@@ -137,7 +104,7 @@ footer {
 </div>
 
 <footer>
-  Controls: Click / Space to Fly • Built with JavaScript 💻
+  Tap / Click / Space to Fly
 </footer>
 
 <script>
@@ -145,6 +112,29 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const menu = document.getElementById("menu");
 const scoreUI = document.getElementById("scoreUI");
+
+let W, H, scale;
+
+function resizeCanvas() {
+  const maxW = 450;
+  const maxH = 700;
+
+  W = Math.min(window.innerWidth, maxW);
+  H = Math.min(window.innerHeight - 100, maxH);
+
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
 
 // GAME STATE
 let gameRunning = false;
@@ -161,26 +151,23 @@ const bird = {
   rotation: 0
 };
 
-// EFFECTS
-let particles = [];
-
-// PIPES
 let pipes = [];
-const gap = 140;
+let particles = [];
 let frame = 0;
 let score = 0;
 let gameOver = false;
+const gap = 140;
 
 // INPUT
 document.addEventListener("keydown", flap);
 document.addEventListener("click", flap);
+canvas.addEventListener("touchstart", flap);
 
 function flap() {
   if (!gameRunning) return;
 
   if (!gameOver) {
     bird.velocity = bird.lift;
-    spawnParticles();
   } else {
     resetGame();
   }
@@ -192,25 +179,12 @@ function startGame() {
   menu.style.display = "none";
 }
 
-// PARTICLES
-function spawnParticles() {
-  for (let i = 0; i < 6; i++) {
-    particles.push({
-      x: bird.x,
-      y: bird.y,
-      vx: Math.random() * 4 - 2,
-      vy: Math.random() * 4 - 2,
-      life: 30
-    });
-  }
-}
-
-// PIPES
+// PIPE
 function createPipe() {
-  const top = Math.random() * 250 + 50;
+  const top = Math.random() * (H / 2) + 50;
 
   pipes.push({
-    x: canvas.width,
+    x: W,
     top,
     bottom: top + gap,
     passed: false
@@ -226,7 +200,7 @@ function update() {
   bird.velocity += bird.gravity;
   bird.y += bird.velocity;
 
-  bird.rotation = Math.min(Math.max(bird.velocity * 0.1, -1), 1);
+  bird.rotation = bird.velocity * 0.1;
 
   if (frame % 90 === 0) createPipe();
 
@@ -250,85 +224,39 @@ function update() {
 
   pipes = pipes.filter(p => p.x > -60);
 
-  if (bird.y > canvas.height || bird.y < 0) {
-    gameOver = true;
-  }
-
-  particles.forEach(p => {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.life--;
-  });
-
-  particles = particles.filter(p => p.life > 0);
+  if (bird.y > H || bird.y < 0) gameOver = true;
 }
 
-// DRAW BIRD
-function drawBird() {
+// DRAW
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // pipes
+  pipes.forEach(p => {
+    ctx.fillStyle = "#00c853";
+    ctx.fillRect(p.x, 0, 50, p.top);
+    ctx.fillRect(p.x, p.bottom, 50, H - p.bottom);
+  });
+
+  // bird
   ctx.save();
   ctx.translate(bird.x, bird.y);
   ctx.rotate(bird.rotation);
-
   ctx.fillStyle = "#FFD700";
-  ctx.shadowColor = "rgba(0,0,0,0.4)";
-  ctx.shadowBlur = 12;
-
   ctx.fillRect(-bird.w/2, -bird.h/2, bird.w, bird.h);
-
   ctx.restore();
-}
 
-// DRAW PIPES
-function drawPipes() {
-  pipes.forEach(p => {
-    const grad = ctx.createLinearGradient(p.x, 0, p.x + 50, 0);
-    grad.addColorStop(0, "#00c853");
-    grad.addColorStop(1, "#64dd17");
-
-    ctx.fillStyle = grad;
-
-    ctx.fillRect(p.x, 0, 50, p.top);
-    ctx.fillRect(p.x, p.bottom, 50, canvas.height - p.bottom);
-  });
-}
-
-// PARTICLES
-function drawParticles() {
-  particles.forEach(p => {
-    ctx.fillStyle = "white";
-    ctx.fillRect(p.x, p.y, 3, 3);
-  });
-}
-
-// UI INSIDE CANVAS
-function drawUI() {
+  // UI
   ctx.fillStyle = "white";
   ctx.font = "18px Arial";
   ctx.fillText("Score: " + score, 10, 25);
 
   if (gameOver) {
     ctx.font = "26px Arial";
-    ctx.fillText("Game Over", 120, 280);
+    ctx.fillText("Game Over", W/2 - 70, H/2);
     ctx.font = "14px Arial";
-    ctx.fillText("Click or Press Key to Restart", 90, 320);
+    ctx.fillText("Tap / Click to Restart", W/2 - 90, H/2 + 30);
   }
-}
-
-// DRAW
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  drawPipes();
-  drawBird();
-  drawParticles();
-  drawUI();
-}
-
-// LOOP
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
 }
 
 // RESET
@@ -341,6 +269,13 @@ function resetGame() {
   frame = 0;
   gameOver = false;
   scoreUI.textContent = 0;
+}
+
+// LOOP
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
 }
 
 loop();
